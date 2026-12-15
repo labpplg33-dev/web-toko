@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TokoKu - Belanja Online Murah</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f1f1f1}
+header{background:#ee4d2d;color:#fff;padding:15px;position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center}
+header h1{margin:0;font-size:22px}
+header input{padding:8px;width:40%;border:none;border-radius:8px}
+.promo{background:#ffcc00;text-align:center;padding:10px;font-weight:bold}
+.container{max-width:1100px;margin:auto;padding:15px}
+.kategori{display:flex;gap:10px;overflow-x:auto;padding:10px 0}
+.kategori span{background:#fff;padding:8px 15px;border-radius:20px;white-space:nowrap;cursor:pointer;border:1px solid #ddd}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.card{background:#fff;border-radius:10px;padding:10px;text-align:center;box-shadow:0 1px 5px rgba(0,0,0,.1)}
+.card img{width:100%;height:140px;object-fit:cover;border-radius:8px}
+.harga{color:#ee4d2d;font-weight:bold;font-size:17px}
+.coret{color:#999;text-decoration:line-through;font-size:13px}
+.btn{background:#ee4d2d;color:#fff;border:none;padding:8px;width:100%;border-radius:8px;cursor:pointer;margin-top:5px}
+.btn2{background:#25D366;color:#fff;border:none;padding:12px;width:100%;border-radius:8px;cursor:pointer;font-weight:bold;font-size:16px}
+.cart-bar{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:12px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 -2px 10px rgba(0,0,0,.2)}
+.modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);overflow:auto}
+.modal-content{background:#fff;max-width:500px;margin:20px auto;padding:20px;border-radius:12px}
+.modal-content input,.modal-content textarea,.modal-content select{width:100%;padding:10px;margin:5px 0;border:1px solid #ddd;border-radius:8px}
+.close{float:right;cursor:pointer;font-size:22px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🛒 TokoKu</h1>
+  <input type="text" id="cari" placeholder="Cari produk..." onkeyup="cariProduk()">
+  <button onclick="bukaCart()" style="background:#fff;color:#ee4d2d;border:none;padding:8px 12px;border-radius:8px;cursor:pointer">🛒 Keranjang (<span id="jmlCart">0</span>)</button>
+</header>
+
+<div class="promo">🔥 GRATIS ONGKIR + DISKON 50% | COD BISA BAYAR DI TEMPAT!</div>
+
+<div class="container">
+  <h2>Semua Produk</h2>
+  <div class="kategori">
+    <span onclick="filterKategori('semua')">Semua</span>
+    <span onclick="filterKategori('fashion')">Fashion</span>
+    <span onclick="filterKategori('elektronik')">Elektronik</span>
+    <span onclick="filterKategori('rumah')">Rumah</span>
+    <span onclick="filterKategori('makanan')">Makanan</span>
+  </div>
+  <div class="grid" id="produkList"></div>
+</div>
+
+<div class="cart-bar">
+  <span>Total: <b id="totalHarga">Rp 0</b> | <span id="totalItem">0</span> item</span>
+  <button class="btn2" style="width:auto" onclick="bukaCheckout()">CHECKOUT</button>
+</div>
+
+<!-- MODAL CART -->
+<div id="modalCart" class="modal"><div class="modal-content"><span class="close" onclick="tutup()">×</span><h2>Keranjang Belanja</h2><div id="isiCart"></div><button class="btn2" onclick="bukaCheckout()">Lanjut Checkout →</button></div></div>
+
+<!-- MODAL CHECKOUT -->
+<div id="modalCheckout" class="modal"><div class="modal-content"><span class="close" onclick="tutup()">×</span>
+<h2>Checkout</h2>
+<p><b>1. Data Pembeli</b></p>
+<input id="nama" placeholder="Nama Lengkap *">
+<input id="hp" placeholder="No HP *">
+<textarea id="alamat" placeholder="Alamat Lengkap: Jalan, No Rumah, RT/RW, Kecamatan, Kota, Kode Pos *"></textarea>
+<input id="catatan" placeholder="Catatan untuk penjual (opsional)">
+
+<p><b>2. Metode Pembayaran</b></p>
+<select id="bayar">
+  <option value="COD - Bayar di Tempat">COD - Bayar di Tempat</option>
+  <option value="Transfer Bank BCA">Transfer Bank BCA</option>
+  <option value="Transfer Bank BRI">Transfer Bank BRI</option>
+  <option value="Transfer Bank Mandiri">Transfer Bank Mandiri</option>
+  <option value="QRIS">QRIS / Scan Barcode</option>
+  <option value="DANA">DANA</option>
+  <option value="OVO">OVO</option>
+  <option value="GoPay">GoPay</option>
+  <option value="ShopeePay">ShopeePay</option>
+  <option value="Indomaret / Alfamart">Indomaret / Alfamart</option>
+</select>
+
+<p><b>3. Pengiriman</b></p>
+<select id="kirim">
+  <option value="Reguler (2-4 Hari) - Rp 10.000">Reguler (2-4 Hari) - Rp 10.000</option>
+  <option value="Express (1 Hari) - Rp 20.000">Express (1 Hari) - Rp 20.000</option>
+  <option value="Gratis Ongkir (Promo)">Gratis Ongkir (Promo)</option>
+  <option value="Ambil di Toko">Ambil di Toko / COD Ketemuan</option>
+</select>
+
+<div id="ringkasan"></div>
+<button class="btn2" onclick="kirimWA()">PESAN SEKARANG VIA WA</button>
+<p style="font-size:13px;color:#666;text-align:center">Order akan dikirim otomatis ke WA penjual: 089696664070</p>
+</div></div>
+
+<script>
+const produk = [
+{nama:"Kaos Polos Premium",harga:50000,diskon:100000,kat:"fashion",img:"https://picsum.photos/300/200?1"},
+{nama:"Hoodie Distro Keren",harga:120000,diskon:200000,kat:"fashion",img:"https://picsum.photos/300/200?2"},
+{nama:"Sepatu Sneakers Putih",harga:250000,diskon:350000,kat:"fashion",img:"https://picsum.photos/300/200?3"},
+{nama:"Tas Ransel Sekolah",harga:150000,diskon:220000,kat:"fashion",img:"https://picsum.photos/300/200?4"},
+{nama:"Topi Baseball",harga:35000,diskon:60000,kat:"fashion",img:"https://picsum.photos/300/200?5"},
+{nama:"Jam Tangan Cowok",harga:180000,diskon:250000,kat:"fashion",img:"https://picsum.photos/300/200?6"},
+{nama:"Kacamata Hitam",harga:75000,diskon:120000,kat:"fashion",img:"https://picsum.photos/300/200?7"},
+{nama:"Dompet Kulit",harga:90000,diskon:140000,kat:"fashion",img:"https://picsum.photos/300/200?8"},
+{nama:"Kemeja Flanel",harga:110000,diskon:160000,kat:"fashion",img:"https://picsum.photos/300/200?9"},
+{nama:"Celana Jeans",harga:140000,diskon:190000,kat:"fashion",img:"https://picsum.photos/300/200?10"},
+{nama:"Headset Bluetooth",harga:95000,diskon:150000,kat:"elektronik",img:"https://picsum.photos/300/200?11"},
+{nama:"Speaker Mini Bass",harga:130000,diskon:200000,kat:"elektronik",img:"https://picsum.photos/300/200?12"},
+{nama:"Charger Fast Charging",harga:45000,diskon:80000,kat:"elektronik",img:"https://picsum.photos/300/200?13"},
+{nama:"Powerbank 20000mAh",harga:160000,diskon:230000,kat:"elektronik",img:"https://picsum.photos/300/200?14"},
+{nama:"Smartwatch X8",harga:210000,diskon:320000,kat:"elektronik",img:"https://picsum.photos/300/200?15"},
+{nama:"Mouse Gaming RGB",harga:85000,diskon:130000,kat:"elektronik",img:"https://picsum.photos/300/200?16"},
+{nama:"Keyboard Wireless",harga:115000,diskon:170000,kat:"elektronik",img:"https://picsum.photos/300/200?17"},
+{nama:"Lampu LED Kamar",harga:40000,diskon:70000,kat:"rumah",img:"https://picsum.photos/300/200?18"},
+{nama:"Botol Minum 1 Liter",harga:30000,diskon:50000,kat:"rumah",img:"https://picsum.photos/300/200?19"},
+{nama:"Set Piring Keramik",harga:75000,diskon:110000,kat:"rumah",img:"https://picsum.photos/300/200?20"},
+{nama:"Gantungan Baju Besi",harga:25000,diskon:40000,kat:"rumah",img:"https://picsum.photos/300/200?21"},
+{nama:"Keripik Pedas 500g",harga:35000,diskon:50000,kat:"makanan",img:"https://picsum.photos/300/200?22"},
+{nama:"Kopi Robusta 250g",harga:55000,diskon:75000,kat:"makanan",img:"https://picsum.photos/300/200?23"},
+{nama:"Madu Murni 500ml",harga:85000,diskon:120000,kat:"makanan",img:"https://picsum.photos/300/200?24"},
+];
+
+let cart = [];
+let filter = 'semua';
+
+function tampilProduk(){
+  let html = "";
+  produk.forEach((p,i)=>{
+    if(filter!=='semua' && p.kat!==filter) return;
+    html += `<div class="card"><img src="${p.img}"><h3 style="font-size:14px">${p.nama}</h3><p><span class="coret">Rp ${p.diskon.toLocaleString()}</span><br><span class="harga">Rp ${p.harga.toLocaleString()}</span></p><p style="font-size:12px">⭐ 4.9 | Terjual 1rb+</p><button class="btn" onclick="tambah(${i})">+ Keranjang</button><button class="btn" style="background:#25D366" onclick="beliLangsung(${i})">Beli Sekarang</button></div>`;
+  });
+  document.getElementById('produkList').innerHTML = html;
+}
+function tambah(i){ cart.push(produk[i]); updateCart(); alert(produk[i].nama+" ditambah ke keranjang!"); }
+function beliLangsung(i){ cart.push(produk[i]); updateCart(); bukaCheckout(); }
+function updateCart(){
+  let total = cart.reduce((a,b)=>a+b.harga,0);
+  document.getElementById('jmlCart').innerText = cart.length;
+  document.getElementById('totalItem').innerText = cart.length;
+  document.getElementById('totalHarga').innerText = "Rp "+total.toLocaleString();
+  let isi = cart.map((p,idx)=>`<p>${idx+1}. ${p.nama} - Rp ${p.harga.toLocaleString()} <button onclick="hapus(${idx})">Hapus</button></p>`).join('') || "<p>Keranjang kosong</p>";
+  document.getElementById('isiCart').innerHTML = isi;
+}
+function hapus(i){ cart.splice(i,1); updateCart(); }
+function filterKategori(k){ filter=k; tampilProduk(); }
+function cariProduk(){
+  let q=document.getElementById('cari').value.toLowerCase();
+  document.querySelectorAll('.card').forEach(c=>{ c.style.display = c.innerText.toLowerCase().includes(q) ? 'block' : 'none'; });
+}
+function bukaCart(){ document.getElementById('modalCart').style.display='block'; }
+function bukaCheckout(){
+  if(cart.length==0){ alert("Keranjang masih kosong!"); return; }
+  tutup(); document.getElementById('modalCheckout').style.display='block';
+  let total = cart.reduce((a,b)=>a+b.harga,0);
+  document.getElementById('ringkasan').innerHTML = `<hr><b>Ringkasan:</b><br>${cart.map(p=>"- "+p.nama+" : Rp "+p.harga.toLocaleString()).join('<br>')}<br><b>Total Produk: Rp ${total.toLocaleString()}</b>`;
+}
+function tutup(){ document.getElementById('modalCart').style.display='none'; document.getElementById('modalCheckout').style.display='none'; }
+function kirimWA(){
+  let nama=document.getElementById('nama').value;
+  let hp=document.getElementById('hp').value;
+  let alamat=document.getElementById('alamat').value;
+  let catatan=document.getElementById('catatan').value;
+  let bayar=document.getElementById('bayar').value;
+  let kirim=document.getElementById('kirim').value;
+  if(!nama||!hp||!alamat){ alert("Lengkapi Nama, No HP, dan Alamat dulu!"); return; }
+  let total = cart.reduce((a,b)=>a+b.harga,0);
+  let pesan = `Halo TokoKu, saya mau ORDER:%0A%0A` + cart.map(p=>`- ${p.nama} - Rp ${p.harga.toLocaleString()}`).join('%0A') + `%0A%0ATotal Produk: Rp ${total.toLocaleString()}%0A%0ANama: ${nama}%0ANo HP: ${hp}%0AAlamat: ${alamat}%0ACatatan: ${catatan}%0APembayaran: ${bayar}%0APengiriman: ${kirim}`;
+  window.open(`https://wa.me/6289696664070?text=${pesan}`,'_blank');
+}
+tampilProduk();
+</script>
+</body>
+</html>
